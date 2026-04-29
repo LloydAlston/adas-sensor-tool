@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ADAS Validation Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1E2761;--ice:#CADCFC;--white:#fff;
+  --green:#1A7C45;--red:#A61C00;--orange:#C47100;
+  --bg:#F0F4FF;--border:#D0DBEE;--text:#1a2340;--text2:#5a6a8a;
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* Header */
+header{
+  background:var(--navy);height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;box-shadow:0 2px 12px rgba(0,0,0,.25)
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-box{
+  width:34px;height:34px;background:var(--ice);
+  border-radius:6px;display:flex;align-items:center;
+  justify-content:center;font-family:var(--mono);
+  font-size:10px;font-weight:500;color:var(--navy)
+}
+.brand h1{font-size:16px;font-weight:700;color:#fff;letter-spacing:.5px}
+.brand-sub{font-size:9px;color:var(--ice);font-family:var(--mono);letter-spacing:1px}
+.header-right{display:flex;align-items:center;gap:14px}
+.status{display:flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:11px;color:var(--ice)}
+.dot{width:7px;height:7px;border-radius:50%;
+  background:#44ee88;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.ts{font-family:var(--mono);font-size:10px;color:rgba(202,220,252,.55)}
+.btn{
+  padding:6px 14px;background:transparent;
+  border:1px solid var(--ice);border-radius:4px;
+  color:var(--ice);font-family:var(--mono);font-size:10px;
+  cursor:pointer;letter-spacing:.5px;transition:all .2s
+}
+.btn:hover{background:rgba(202,220,252,.12)}
+
+/* Layout */
+main{padding:22px 28px;max-width:1400px;margin:0 auto}
+.label{
+  font-family:var(--mono);font-size:9px;letter-spacing:2px;
+  color:var(--text2);text-transform:uppercase;margin-bottom:10px
+}
+
+/* KPI strip */
+.kpis{
+  display:grid;grid-template-columns:repeat(6,1fr);
+  gap:12px;margin-bottom:20px
+}
+.kpi{
+  background:#fff;border:1px solid var(--border);
+  border-radius:8px;padding:16px 14px;position:relative;
+  overflow:hidden;transition:box-shadow .2s
+}
+.kpi:hover{box-shadow:0 4px 16px rgba(30,39,97,.1)}
+.kpi::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px
+}
+.kpi.blue::after{background:var(--navy)}
+.kpi.green::after{background:var(--green)}
+.kpi.red::after{background:var(--red)}
+.kpi.orange::after{background:var(--orange)}
+.kpi-label{
+  font-family:var(--mono);font-size:9px;letter-spacing:1.5px;
+  color:var(--text2);text-transform:uppercase;margin-bottom:8px
+}
+.kpi-value{font-size:30px;font-weight:700;line-height:1;color:var(--navy)}
+.kpi-value.g{color:var(--green)}
+.kpi-value.r{color:var(--red)}
+.kpi-value.o{color:var(--orange)}
+.kpi-sub{font-size:10px;color:var(--text2);margin-top:5px}
+
+/* Grid */
+.grid{display:grid;gap:16px;margin-bottom:20px}
+.grid-3{grid-template-columns:1.2fr 1fr 1fr}
+.grid-2{grid-template-columns:1.6fr 1fr}
+
+/* Card */
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.card-head{
+  padding:12px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between
+}
+.card-title{
+  font-size:11px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--navy)
+}
+.card-tag{
+  font-family:var(--mono);font-size:9px;padding:3px 8px;
+  border-radius:3px;border:1px solid var(--border);color:var(--text2)
+}
+.card-body{padding:18px}
+
+/* Function table */
+.fn-table{width:100%;border-collapse:collapse}
+.fn-table th{
+  font-family:var(--mono);font-size:9px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text2);
+  padding:8px 10px;border-bottom:2px solid var(--border);text-align:left
+}
+.fn-table td{
+  padding:11px 10px;border-bottom:1px solid var(--border);
+  font-size:13px;vertical-align:middle
+}
+.fn-table tr:last-child td{border-bottom:none}
+.fn-table tr:hover td{background:var(--bg)}
+.badge{
+  display:inline-block;padding:3px 10px;border-radius:12px;
+  font-size:10px;font-weight:600;font-family:var(--mono)
+}
+.badge.pass{background:#D4EDDA;color:var(--green)}
+.badge.fail{background:#FAD7D3;color:var(--red)}
+.badge.warn{background:#FFF0CC;color:var(--orange)}
+.bar-wrap{
+  height:8px;border-radius:4px;background:var(--bg);
+  overflow:hidden;width:80px;display:inline-block;
+  vertical-align:middle;margin-left:8px;
+  border:1px solid var(--border)
+}
+.bar-fill{height:100%;border-radius:4px}
+
+/* Anomaly list */
+.anomaly-list{max-height:320px;overflow-y:auto}
+.anomaly-list::-webkit-scrollbar{width:4px}
+.anomaly-list::-webkit-scrollbar-thumb{
+  background:var(--border);border-radius:2px}
+.anomaly-row{
+  display:grid;grid-template-columns:130px 80px 70px 1fr;
+  gap:10px;align-items:center;
+  padding:9px 16px;border-bottom:1px solid var(--border)
+}
+.anomaly-row:last-child{border:none}
+.anomaly-row:hover{background:var(--bg)}
+.run-id{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.score{font-family:var(--mono);font-size:11px;font-weight:500}
+.reason{
+  font-size:11px;color:var(--text2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+
+/* Weather cards */
+.weather-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.weather-card{
+  border:1px solid var(--border);border-radius:6px;
+  padding:12px;text-align:center;background:var(--bg)
+}
+.weather-pct{font-size:22px;font-weight:700}
+.weather-name{
+  font-family:var(--mono);font-size:9px;letter-spacing:1px;
+  color:var(--text2);margin-top:3px;text-transform:uppercase
+}
+.weather-sub{font-size:10px;color:var(--text2);margin-top:2px}
+
+/* Sensor bars */
+.sensor-row{
+  display:grid;grid-template-columns:90px 1fr 45px;
+  align-items:center;gap:10px;margin-bottom:12px
+}
+.sensor-label{font-size:12px;color:var(--text2);text-align:right}
+.sensor-track{
+  height:20px;background:var(--bg);border-radius:3px;
+  overflow:hidden;border:1px solid var(--border)
+}
+.sensor-bar{height:100%;border-radius:3px;transition:width 1s ease}
+.sensor-value{font-family:var(--mono);font-size:11px}
+
+/* Loading */
+.loading{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:99;transition:opacity .4s
+}
+.loading.gone{opacity:0;pointer-events:none}
+.spinner{
+  width:38px;height:38px;border:3px solid var(--border);
+  border-top-color:var(--navy);border-radius:50%;
+  animation:spin .7s linear infinite;margin-bottom:14px
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{
+  font-family:var(--mono);color:var(--navy);
+  font-size:11px;letter-spacing:2px
+}
+.error{
+  background:#FAD7D3;border:1px solid var(--red);
+  border-radius:6px;padding:14px 18px;
+  color:var(--red);font-family:var(--mono);
+  font-size:12px;margin-bottom:18px
+}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">LOADING …</div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="brand-box">ADAS</div>
+    <div>
+      <h1>ADAS Validation Dashboard</h1>
+      <div class="brand-sub">SENSOR ANALYSIS PIPELINE</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status">
+      <div class="dot" id="dot"></div>
+      <span id="statusText">CONNECTING</span>
+    </div>
+    <div class="ts" id="ts">—</div>
+    <button class="btn" onclick="load()">↺ REFRESH</button>
+  </div>
+</header>
+
+<main>
+  <div class="error" id="err" style="display:none">
+    ⚠ No data found. Run <code>python run_pipeline.py</code> first.
+  </div>
+
+  <div class="label">Campaign Overview</div>
+  <div class="kpis">
+    <div class="kpi blue">
+      <div class="kpi-label">Total Runs</div>
+      <div class="kpi-value" id="kTotal">—</div>
+      <div class="kpi-sub">measurement runs</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Passed</div>
+      <div class="kpi-value g" id="kPass">—</div>
+      <div class="kpi-sub">runs</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Failed</div>
+      <div class="kpi-value r" id="kFail">—</div>
+      <div class="kpi-sub">runs</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">Pass Rate</div>
+      <div class="kpi-value" id="kRate">—</div>
+      <div class="kpi-sub">overall</div>
+    </div>
+    <div class="kpi orange">
+      <div class="kpi-label">ML Anomalies</div>
+      <div class="kpi-value o" id="kML">—</div>
+      <div class="kpi-sub">IsolationForest</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">Mean Confidence</div>
+      <div class="kpi-value" id="kConf">—</div>
+      <div class="kpi-sub">sensor fusion</div>
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Function Results</div>
+        <div class="card-tag">PER FUNCTION</div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table class="fn-table">
+          <thead>
+            <tr>
+              <th>Function</th>
+              <th>Pass Rate</th>
+              <th>Runs</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="fnTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Key Metrics</div>
+        <div class="card-tag">STATS</div>
+      </div>
+      <div class="card-body">
+        <div id="metricBars"></div>
+        <div style="margin-top:20px">
+          <div class="label" style="margin-bottom:8px">Pipeline Info</div>
+          <div style="display:flex;justify-content:space-between;
+                      font-size:12px;margin-bottom:6px">
+            <span style="color:var(--text2)">Test Cases</span>
+            <span id="mCases" style="font-family:var(--mono);
+                  font-weight:500">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;
+                      font-size:12px;margin-bottom:6px">
+            <span style="color:var(--text2)">Elapsed</span>
+            <span id="mElapsed" style="font-family:var(--mono);
+                  font-weight:500;color:var(--green)">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;
+                      font-size:12px">
+            <span style="color:var(--text2)">AI Model</span>
+            <span style="font-family:var(--mono);font-weight:500;
+                  color:var(--navy)">IsolationForest</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Weather vs Pass Rate</div>
+        <div class="card-tag">ENVIRONMENT</div>
+      </div>
+      <div class="card-body">
+        <div class="weather-grid" id="weatherGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Anomaly Event Log</div>
+        <div class="card-tag" id="anomalyCount">0 events</div>
+      </div>
+      <div class="anomaly-list" id="anomalyList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Test Catalog</div>
+        <div class="card-tag">9 CASES</div>
+      </div>
+      <div class="card-body">
+        <div id="catalogInfo"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const wIcons = {
+  clear:'☀️', rain:'🌧️', heavy_rain:'⛈️',
+  fog:'🌫️', snow:'❄️', night:'🌙'
+};
+
+async function load() {
+  $('dot').style.background = '#ffaa00';
+  $('statusText').textContent = 'LOADING…';
+  try {
+    const r = await fetch('/api/results');
+    if (!r.ok) { $('err').style.display='block'; return; }
+    const D = await r.json();
+    $('err').style.display = 'none';
+
+    // KPIs
+    $('kTotal').textContent = D.total_runs;
+    $('kPass').textContent  = D.passed;
+    $('kFail').textContent  = D.failed;
+    $('kRate').textContent  = D.pass_rate + '%';
+    $('kML').textContent    = D.ml_anomalies;
+    $('kConf').textContent  = D.mean_conf;
+
+    const rateEl = $('kRate');
+    rateEl.className = 'kpi-value ' +
+      (D.pass_rate >= 80 ? 'g' : D.pass_rate >= 60 ? 'o' : 'r');
+
+    // Function table
+    $('fnTable').innerHTML = (D.by_function || []).map(fn => {
+      const pr  = fn.pass_rate;
+      const cls = pr >= 80 ? 'pass' : pr >= 60 ? 'warn' : 'fail';
+      const lbl = pr >= 80 ? '✓ PASS' :
+                  pr >= 60 ? '⚠ REVIEW' : '✗ FAIL';
+      const bc  = pr >= 80 ? '#1A7C45' :
+                  pr >= 60 ? '#C47100' : '#A61C00';
+      const bar = `<div class="bar-wrap">
+        <div class="bar-fill"
+          style="width:${pr}%;background:${bc}">
+        </div></div>`;
+      return `<tr>
+        <td><strong>${fn.function}</strong></td>
+        <td>${pr}%${bar}</td>
+        <td>${fn.passed}/${fn.total}</td>
+        <td><span class="badge ${cls}">${lbl}</span></td>
+      </tr>`;
+    }).join('');
+
+    // Metric bars
+    const metrics = [
+      ['Pass Rate',   D.pass_rate,       100, '#1A7C45'],
+      ['Confidence',  D.mean_conf * 100, 100, '#1E2761'],
+      ['Mean TTC',    D.mean_ttc * 10,   100, '#0D47A1'],
+      ['Anomaly %',
+        D.any_anomalies / D.total_runs * 100,
+        100, '#C47100'],
+    ];
+    $('metricBars').innerHTML = metrics.map(([l,v,m,c]) => `
+      <div class="sensor-row">
+        <div class="sensor-label">${l}</div>
+        <div class="sensor-track">
+          <div class="sensor-bar"
+            style="width:${Math.min(v,100).toFixed(1)}%;
+                   background:${c}">
+          </div>
+        </div>
+        <div class="sensor-value">${v.toFixed(1)}%</div>
+      </div>`).join('');
+
+    $('mCases').textContent   = D.catalog?.total + ' cases';
+    $('mElapsed').textContent = D.elapsed_s + 's';
+
+    // Weather
+    $('weatherGrid').innerHTML = (D.by_weather || []).map(w => {
+      const pct   = w.pass_rate;
+      const color = pct >= 80 ? '#1A7C45' :
+                    pct >= 60 ? '#C47100' : '#A61C00';
+      return `<div class="weather-card">
+        <div style="font-size:22px">
+          ${wIcons[w.weather] || '?'}
+        </div>
+        <div class="weather-pct" style="color:${color}">
+          ${pct}%
+        </div>
+        <div class="weather-name">${w.weather}</div>
+        <div class="weather-sub">
+          ${w.passed}/${w.total} passed
+        </div>
+      </div>`;
+    }).join('');
+
+    // Anomaly log
+    const anoms = D.anomalies || [];
+    $('anomalyCount').textContent = `${anoms.length} events`;
+    $('anomalyList').innerHTML = anoms.length ? anoms.map(a => `
+      <div class="anomaly-row">
+        <div class="run-id">${a.run_id}</div>
+        <div>
+          <span class="badge ${a.pass ? 'pass' : 'fail'}">
+            ${a.function}
+          </span>
+        </div>
+        <div class="score"
+          style="color:${
+            a.anomaly_score > 0.6 ? '#A61C00' :
+            a.anomaly_score > 0.4 ? '#C47100' : '#1A7C45'
+          }">
+          ${a.anomaly_score.toFixed(3)}
+        </div>
+        <div class="reason"
+          title="${(a.reasons||[]).join(' | ')}">
+          ${(a.reasons||[]).join(' | ')}
+        </div>
+      </div>`).join('')
+    : '<div style="padding:18px;color:var(--text2);' +
+      'font-family:var(--mono);font-size:12px;">' +
+      'No anomalies flagged.</div>';
+
+    // Catalog breakdown
+    const cat = D.catalog || {};
+    const fns = cat.functions || [];
+    const pri = cat.priorities || {};
+    $('catalogInfo').innerHTML = `
+      <div class="label" style="margin-bottom:10px">
+        ADAS Functions
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;
+                  margin-bottom:18px">
+        ${fns.map(f => `
+          <span style="padding:4px 12px;background:var(--navy);
+            color:#fff;border-radius:12px;font-size:11px;
+            font-family:var(--mono)">${f}</span>
+        `).join('')}
+      </div>
+      <div class="label" style="margin-bottom:10px">
+        Priority Breakdown
+      </div>
+      ${[
+        ['P1','Safety Critical','#A61C00'],
+        ['P2','Comfort / Performance','#C47100'],
+        ['P3','Informational','#1A7C45'],
+      ].map(([p, label, color]) => `
+        <div style="display:flex;align-items:center;
+                    gap:10px;margin-bottom:10px">
+          <span style="padding:3px 10px;background:${color};
+            color:#fff;border-radius:4px;font-family:var(--mono);
+            font-size:11px;font-weight:600;min-width:36px;
+            text-align:center">${p}</span>
+          <span style="font-size:12px;flex:1">${label}</span>
+          <span style="font-family:var(--mono);font-size:12px;
+            font-weight:600;color:var(--navy)">
+            ${pri[p] || 0} cases
+          </span>
+        </div>`).join('')}`;
+
+    // Status
+    $('dot').style.background = '#44ee88';
+    $('statusText').textContent = 'LIVE';
+    $('ts').textContent =
+      new Date(D.generated_at).toLocaleTimeString();
+
+  } catch(e) {
+    $('dot').style.background = '#ee4444';
+    $('statusText').textContent = 'ERROR';
+    $('err').style.display = 'block';
+  } finally {
+    $('loading').classList.add('gone');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>
